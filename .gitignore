@@ -1,0 +1,15 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Dataset (347 MB, above GitHub's file-size limit)
+ImageClass.zip
+ImageClass/
+
+# OS
+.DS_Store
+
+# Logs
+*.log

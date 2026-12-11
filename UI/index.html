@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ImageClass — Six-scene image classifier</title>
+  <meta name="description" content="Upload a photo and classify it as buildings, forest, glacier, mountain, sea or street with a compact CNN served by FastAPI.">
+  <meta name="theme-color" content="#f5f5f2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0c0c'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='14' fill='%23f5f5f2' text-anchor='middle'%3EIC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#demo">Skip to the demo</a>
+
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient__ring"></span>
+    <span class="ambient__square"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header__row">
+      <a class="brand" href="#top" aria-label="ImageClass — back to top">
+        <span class="brand__mark" aria-hidden="true">IC</span>
+        <span class="brand__text">ImageClass<span class="brand__slash">/</span><span class="brand__sub">scene classifier</span></span>
+      </a>
+
+      <nav class="nav" aria-label="Page sections">
+        <a href="#demo">Demo</a>
+        <a href="#how">How it works</a>
+        <a href="#model">Model</a>
+      </nav>
+
+      <div class="header__actions">
+        <span class="status" id="engineStatus" title="Checking the model…">
+          <span class="status__dot" aria-hidden="true"></span>
+          <span id="engineStatusText">Checking…</span>
+        </span>
+        <a class="btn btn--sm" href="#demo">Try it</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero__copy" data-reveal>
+        <p class="eyebrow">// IMAGE CLASSIFICATION · 6 CLASSES</p>
+        <h1>Six scenes.<br>One <span class="outline">model</span>.</h1>
+        <p class="lede">Upload a photo. The network reads it at 180 × 180 pixels and answers with one of six scenes — buildings, forest, glacier, mountain, sea, or street.</p>
+
+        <div class="actions">
+          <a class="btn" href="#demo">Classify an image</a>
+          <a class="btn btn--ghost" href="#model">Inspect the model</a>
+        </div>
+
+        <dl class="stats">
+          <div class="stat">
+            <dt>Classes</dt>
+            <dd data-count="6">6</dd>
+          </div>
+          <div class="stat">
+            <dt>Parameters</dt>
+            <dd data-count="453574">453,574</dd>
+          </div>
+          <div class="stat">
+            <dt>Training images</dt>
+            <dd data-count="14034">14,034</dd>
+          </div>
+        </dl>
+      </div>
+
+      <figure class="specimen" data-reveal>
+        <div class="specimen__frame">
+          <img src="/static/samples/mountain-01.jpg" alt="Sample photograph of a mountain scene" width="300" height="300">
+          <span class="specimen__scan" aria-hidden="true"></span>
+          <span class="specimen__mark specimen__mark--tl" aria-hidden="true"></span>
+          <span class="specimen__mark specimen__mark--br" aria-hidden="true"></span>
+        </div>
+        <figcaption>
+          <span class="mono">FIG. 01 — LIVE SAMPLE</span>
+          <span class="mono">MOUNTAIN / HIGH CONFIDENCE</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track">
+        <span>Buildings</span><i></i><span>Forest</span><i></i><span>Glacier</span><i></i><span>Mountain</span><i></i><span>Sea</span><i></i><span>Street</span><i></i>
+        <span>Buildings</span><i></i><span>Forest</span><i></i><span>Glacier</span><i></i><span>Mountain</span><i></i><span>Sea</span><i></i><span>Street</span><i></i>
+      </div>
+    </div>
+
+    <section class="section wrap" id="demo">
+      <header class="section__head" data-reveal>
+        <p class="eyebrow">// THE DEMO</p>
+        <h2>Drop a photo.<br>Get a reading.</h2>
+        <p class="section__lede">Everything runs locally through the FastAPI server. Your image is resized to 180 × 180, scaled from 0 to 1, and passed once through the CNN.</p>
+      </header>
+
+      <div class="workbench">
+        <section class="panel" data-reveal aria-labelledby="inputTitle">
+          <header class="panel__head">
+            <span class="mono" id="inputTitle">01 — INPUT</span>
+            <span class="mono panel__hint" id="fileMeta">No file selected</span>
+          </header>
+
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose an image to classify">
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+
+            <div class="dropzone__empty" id="dropzoneEmpty">
+              <svg class="dropzone__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M24 32V9m0 0-8 8m8-8 8 8" stroke-linecap="square"/>
+                <path d="M8 30v7a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-7" stroke-linecap="square"/>
+              </svg>
+              <p class="dropzone__title">Drop an image here</p>
+              <p class="dropzone__sub">or <span class="u">browse files</span></p>
+              <p class="mono dropzone__meta">JPG · PNG · WEBP · MAX 10 MB</p>
+            </div>
+
+            <div class="dropzone__preview" id="dropzonePreview" hidden>
+              <img id="previewImage" alt="">
+              <span class="dropzone__tag mono">READY TO CLASSIFY</span>
+            </div>
+          </div>
+
+          <div class="input__actions">
+            <button class="btn" id="classifyBtn" type="button" disabled>Classify image</button>
+            <button class="btn btn--ghost" id="clearBtn" type="button" disabled>Clear</button>
+          </div>
+
+          <div class="samples">
+            <p class="mono samples__label">Or try a sample</p>
+            <div class="samples__grid" id="samples">
+              <button type="button" class="sample" data-sample="buildings-01.jpg" aria-label="Try the buildings sample">
+                <img src="/static/samples/buildings-01.jpg" alt="" width="72" height="72">
+                <span>buildings</span>
+              </button>
+              <button type="button" class="sample" data-sample="forest-01.jpg" aria-label="Try the forest sample">
+                <img src="/static/samples/forest-01.jpg" alt="" width="72" height="72">
+                <span>forest</span>
+              </button>
+              <button type="button" class="sample" data-sample="glacier-01.jpg" aria-label="Try the glacier sample">
+                <img src="/static/samples/glacier-01.jpg" alt="" width="72" height="72">
+                <span>glacier</span>
+              </button>
+              <button type="button" class="sample" data-sample="mountain-01.jpg" aria-label="Try the mountain sample">
+                <img src="/static/samples/mountain-01.jpg" alt="" width="72" height="72">
+                <span>mountain</span>
+              </button>
+              <button type="button" class="sample" data-sample="sea-01.jpg" aria-label="Try the sea sample">
+                <img src="/static/samples/sea-01.jpg" alt="" width="72" height="72">
+                <span>sea</span>
+              </button>
+              <button type="button" class="sample" data-sample="street-01.jpg" aria-label="Try the street sample">
+                <img src="/static/samples/street-01.jpg" alt="" width="72" height="72">
+                <span>street</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="alert" id="errorBox" role="alert" hidden></p>
+        </section>
+
+        <section class="panel" data-reveal aria-labelledby="resultTitle">
+          <header class="panel__head">
+            <span class="mono" id="resultTitle">02 — RESULT</span>
+            <span class="mono panel__hint" id="timing">IDLE</span>
+          </header>
+
+          <div class="result" id="result" aria-live="polite">
+            <div class="result__empty" id="resultEmpty">
+              <span class="result__placeholder" aria-hidden="true">—</span>
+              <p>No image classified yet.</p>
+              <p class="mono">THE PREDICTION WILL APPEAR HERE</p>
+            </div>
+
+            <div class="result__content" id="resultContent" hidden>
+              <p class="mono result__eyebrow">TOP PREDICTION</p>
+              <div class="result__top">
+                <h3 id="topClass">—</h3>
+                <span class="result__confidence" id="topConfidence">—</span>
+              </div>
+              <div class="bars" id="bars"></div>
+              <div class="result__foot">
+                <span class="mono">INPUT 180 × 180 × 3</span>
+                <span class="mono" id="resultFile">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="history" id="history" hidden>
+            <p class="mono history__label">Session history</p>
+            <ul class="history__list" id="historyList"></ul>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="how">
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">// HOW IT WORKS</p>
+          <h2>Three steps.<br>No smoke.</h2>
+          <p class="section__lede">The pipeline is deliberately small: one resize, three convolution blocks, and a dense head that ends in a six-way softmax.</p>
+        </header>
+
+        <ol class="steps">
+          <li class="step" data-reveal>
+            <span class="step__index mono">01</span>
+            <h3>Resize &amp; normalize</h3>
+            <p>The upload is converted to RGB, resized to 180 × 180 pixels with bilinear sampling, then divided by 255 so every pixel sits between 0 and 1.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__index mono">02</span>
+            <h3>Three conv blocks</h3>
+            <p>Filters grow from 64 to 128 to 256 with 3 × 3 kernels. Each block ends in a 2 × 2 max-pool, shrinking the feature map from 178 to 20 pixels.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__index mono">03</span>
+            <h3>Pool &amp; predict</h3>
+            <p>Global average pooling collapses the map. Dense layers of 128, 256 and 64 units follow, with dropout 0.3 before the final six-way softmax.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section wrap" id="model">
+      <header class="section__head" data-reveal>
+        <p class="eyebrow">// THE MODEL</p>
+        <h2>A small CNN.<br>453,574 parameters.</h2>
+        <p class="section__lede">Trained from scratch — no pretrained backbone, no batch normalization. Saved as <span class="mono">Model.keras</span> with Keras 3.15.1.</p>
+      </header>
+
+      <div class="spec-grid">
+        <div class="spec-block" data-reveal>
+          <p class="mono spec-block__label">Architecture</p>
+          <dl class="spec-list">
+            <div><dt>Input</dt><dd>180 × 180 × 3</dd></div>
+            <div><dt>Conv blocks</dt><dd>3 · 64 → 128 → 256</dd></div>
+            <div><dt>Pooling</dt><dd>Max 2 × 2 × 3</dd></div>
+            <div><dt>Head</dt><dd>128 → 256 → 64</dd></div>
+            <div><dt>Regularization</dt><dd>Dropout 0.3</dd></div>
+            <div><dt>Output</dt><dd>6-way softmax</dd></div>
+            <div><dt>Parameters</dt><dd>453,574</dd></div>
+            <div><dt>Optimizer</dt><dd>Adam · 1e-3</dd></div>
+          </dl>
+        </div>
+
+        <div class="spec-block" data-reveal>
+          <p class="mono spec-block__label">Training distribution</p>
+          <ul class="dist">
+            <li style="--w: 87.2%"><span class="dist__name">buildings</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,191</span></li>
+            <li style="--w: 90.4%"><span class="dist__name">forest</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,271</span></li>
+            <li style="--w: 95.7%"><span class="dist__name">glacier</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,404</span></li>
+            <li style="--w: 100%"><span class="dist__name">mountain</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,512</span></li>
+            <li style="--w: 90.5%"><span class="dist__name">sea</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,274</span></li>
+            <li style="--w: 94.8%"><span class="dist__name">street</span><span class="dist__track"><span class="dist__fill"></span></span><span class="dist__value mono">2,382</span></li>
+          </ul>
+          <p class="spec-note mono">14,034 TRAINING IMAGES · 20% HELD OUT FOR VALIDATION</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer__top">
+      <p class="footer__credit mono">Created by <span class="footer__name">Lavish Mehra</span></p>
+
+      <div class="footer__links">
+        <a class="footer__link" href="https://github.com/Lavish09-Mehra" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="footer__link" href="mailto:lavishjee247@gmail.com">lavishjee247@gmail.com</a>
+        <a class="footer__link" href="https://www.linkedin.com/in/lavish09dev" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+        <a class="footer__link" href="#top">Back to top ↑</a>
+      </div>
+    </div>
+
+    <div class="wrap footer__mark" aria-hidden="true">IMAGECLASS</div>
+
+    <div class="wrap footer__bottom">
+      <span class="mono">SIX NATURAL SCENES · CNN · KERAS 3</span>
+      <span class="mono">SERVED BY FASTAPI</span>
+    </div>
+  </footer>
+
+  <script src="/static/script.js" defer></script>
+</body>
+</html>
